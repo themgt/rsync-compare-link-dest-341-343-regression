@@ -1,0 +1,58 @@
+name: demonstrate-rsync-compare-dest-regression
+
+# Builds the official rsync 3.4.1 (last good) and 3.4.3 (regressed) release
+# tarballs (vendored in this repo, so no external download is needed) and
+# demonstrates that 3.4.3 broke --compare-dest / --link-dest for rsync daemons
+# configured with `use chroot = no`. A green run means the regression was
+# reproduced. Runs on every push.
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  reproduce:
+    runs-on: ubuntu
+    steps:
+      - name: Ensure build toolchain (best effort)
+        run: |
+          set -u
+          if command -v cc >/dev/null 2>&1 && command -v make >/dev/null 2>&1; then
+            echo "toolchain already present: $(cc --version | head -1)"
+          else
+            SUDO=""; command -v sudo >/dev/null 2>&1 && SUDO="sudo"
+            $SUDO apt-get update || true
+            $SUDO apt-get install -y --no-install-recommends \
+              build-essential ca-certificates git libacl1-dev libattr1-dev || true
+          fi
+          cc --version | head -1
+          make --version | head -1
+
+      # Manual clone via the runner-provided token — no marketplace actions, so
+      # this works on an isolated/self-hosted Forgejo with no node in the image.
+      - name: Checkout this repository
+        env:
+          RUNNER_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          host="$(printf '%s' "$GITHUB_SERVER_URL" | sed 's#^https\?://##')"
+          rm -rf repo
+          git clone "https://x-access-token:${RUNNER_TOKEN}@${host}/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          git checkout "$GITHUB_SHA"
+
+      - name: Verify vendored tarball checksums
+        working-directory: repo
+        run: ( cd vendor && sha256sum -c SHA256SUMS )
+
+      - name: Build rsync 3.4.1 (last good) and 3.4.3 (regressed)
+        working-directory: repo
+        run: |
+          set -eux
+          chmod +x scripts/*.sh
+          scripts/build-rsync.sh 3.4.1 vendor/rsync-3.4.1.tar.gz "$PWD/out/341"
+          scripts/build-rsync.sh 3.4.3 vendor/rsync-3.4.3.tar.gz "$PWD/out/343"
+
+      - name: Demonstrate the regression
+        working-directory: repo
+        run: scripts/reproduce.sh "$PWD/out/341/rsync" "$PWD/out/343/rsync"

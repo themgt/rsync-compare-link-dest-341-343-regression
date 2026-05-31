@@ -1,0 +1,41 @@
+# Only these are part of the deliverable:
+#   .github/  scripts/  vendor/  README.md  report.png  .gitignore
+# Everything below is build output or local investigation scratch.
+
+# build artifacts
+/build-341/
+/build-343/
+/bisect/
+/out/
+/tmp/
+*.o
+*.out
+
+# the full upstream clone used during the investigation (not shipped)
+/rsync/
+
+# local scratch / logs / one-off probe scripts
+*.log
+/iotest.txt
+/validation.txt
+/gen.diff
+/gen_diff.txt
+/trydests-341.c
+/trydests-343.c
+/mech.out
+/mech2.out
+/build.sh
+/bisect-test.sh
+/drepro.sh
+/daemon3.sh
+/harness.sh
+/harness2.sh
+/matrix.sh
+/mech.sh
+/mech2.sh
+/expt.sh
+/t4probe.sh
+/verify3.sh
+
+# editor / agent state
+/.claude/
